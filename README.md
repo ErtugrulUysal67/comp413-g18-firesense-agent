@@ -1,6 +1,6 @@
 # FireSense: A Long-Range Agentic Fire Alarm
 
-**COMP413 · IoAT Project · Group 18**
+**COMP413 · IoAT Project · Group 18**<br>
 Ertuğrul UYSAL (2111011001) · Abdullah RIHAWI (2211011093)
 
 FireSense detects fires in remote rooms (barns, hay stores, warehouses) with on-device TinyML, sends compact events over a 3–5 km LoRa link, and lets an LLM agent decide, act and explain each decision to the owner's phone.
