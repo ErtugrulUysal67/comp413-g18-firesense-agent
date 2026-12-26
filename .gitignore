@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# FireSense: private radio key, recordings, temporary files
+firmware/firesense/secrets.h
+data/
+build/
+__pycache__/
+.pytest_cache/
+.venv/
+~$*
