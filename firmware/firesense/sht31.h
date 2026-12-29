@@ -3,6 +3,16 @@
 #include <Wire.h>
 #include <math.h>
 
+// Check byte used by both Sensirion sensors (SHT31 and SCD30).
+inline int sensirionCrc(const uint8_t b[2]) {
+  uint8_t crc = 0xFF;
+  for (int i = 0; i < 2; i++) {
+    crc ^= b[i];
+    for (int n = 0; n < 8; n++) crc = crc & 0x80 ? crc << 1 ^ 0x31 : crc << 1;
+  }
+  return crc;
+}
+
 inline bool readSht31(float& tempC, float& hum) {
   tempC = hum = NAN;
   for (uint8_t address : {0x44, 0x45}) {
@@ -14,14 +24,7 @@ inline bool readSht31(float& tempC, float& hum) {
     if (Wire.requestFrom(address, (uint8_t)6) != 6) continue;
     uint8_t b[6];
     for (uint8_t& x : b) x = Wire.read();
-    for (int k = 0; k < 6; k += 3) {
-      uint8_t crc = 0xFF;
-      for (int i = k; i < k + 2; i++) {
-        crc ^= b[i];
-        for (int n = 0; n < 8; n++) crc = crc & 0x80 ? crc << 1 ^ 0x31 : crc << 1;
-      }
-      if (crc != b[k + 2]) return false;
-    }
+    if (sensirionCrc(b) != b[2] || sensirionCrc(b + 3) != b[5]) return false;
     tempC = -45 + 175 * ((b[0] << 8 | b[1]) / 65535.0f);
     hum = 100 * ((b[3] << 8 | b[4]) / 65535.0f);
     return true;

@@ -1,5 +1,6 @@
 // Runs the real gateway and two real nodes together on a simulated radio.
 #include "device.h"
+#include "Wire.h"
 World W;
 SerialClass Serial;
 static int fails = 0, checks = 0;
@@ -78,6 +79,16 @@ int main() {
 
   { Net n; n.d[1].radioWorks = false; n.boot(1); n.d[1].hasSht = false; n.run(200);  // broken radio and SHT31
     n.d[1].pin[34] = 1800; n.run(6); CHECK(siren(n, 1)); }
+
+  CHECK(WireClass::crc(0xBE, 0xEF) == 0x92);  // example from the Sensirion datasheet
+  { Net n; n.d[1].hasSht = false; n.d[1].hasScd = true; n.d[1].temp = 23; n.d[1].hum = 47; n.run(200);  // SCD30 instead of SHT31
+    auto read = [&] { n.clear(); n.d[0].in = "cmd 1 read\n"; n.run(3); };
+    read(); CHECK(n.gw("\"temp\":23.0,\"hum\":47") && n.gw("\"fault\":false"));
+    n.d[1].in = "status\n"; n.run(1); CHECK(n.d[1].out.find("climate=SCD30 co2=612") != std::string::npos);
+    n.d[1].temp = 40; n.run(20); read(); CHECK(n.gw("unclear"));  // fast heating is noticed
+    n.d[1].hasScd = false; n.run(15); read(); CHECK(n.gw("\"temp\":null") && n.gw("\"fault\":true"));  // unplugged: reported, not frozen
+    n.d[1].hasScd = true; n.d[1].scdStarted = false; n.run(15); read(); CHECK(n.gw("\"temp\":40.0"));  // plugged back in
+    n.d[1].hasSht = true; n.d[1].temp = 21; n.run(3); n.d[1].in = "status\n"; n.run(1); CHECK(n.d[1].out.find("climate=SHT31") != std::string::npos); }
 
   printf("%d checks, %d failed\n", checks, fails);
   return fails != 0;

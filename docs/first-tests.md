@@ -36,6 +36,7 @@ The gateway needs only this table.
 | MQ-2 VCC, GND | VIN (5 V), GND |
 | MQ-2 AO | AO → 10k → GPIO 34, and GPIO 34 → 20k → GND |
 | SHT31 VCC, GND, SDA, SCL | 3V3, GND, 21, 22 |
+| or SCD30 VDD, GND, RX/SDA, TX/SCL | 3V3, GND, 21, 22. Leave RDY, PWM and SEL empty |
 | Flame sensor VCC, GND, AO, DO | **3V3**, GND, 35, 32 |
 | Button | GPIO 13 and GND |
 | RGB LED (common cathode) | GPIO 27 red, 16 green, 17 blue, each through 220 Ω; long leg to GND |
@@ -81,7 +82,7 @@ Wire LoRa on the gateway and node 1, at least 1 m apart.
 Wire the sensors. Type `status` in the node's Serial Monitor.
 
 **Pass:** temperature and humidity are realistic, `smoke` is between about 50 and 3500, and `flame=0`. Breathe on the SHT31: humidity rises. After 3 minutes the LED stops blinking blue.
-With no flame sensor connected the node still works. With no SHT31 it works, but reports `"fault":true`.
+With no flame sensor connected the node still works. With an SCD30 instead of an SHT31, `status` shows `climate=SCD30` and the CO2 value; the change is automatic. With neither it works, but reports `"fault":true`.
 
 **Flame sensor:** it also reacts to sunlight. Turn its small screw until it stays off in normal light.
 
@@ -118,6 +119,7 @@ Connect the node by USB and close the Serial Monitor.
 python tools/record.py --label clean --session campus1 --seconds 300 --note "sunny, light wind"
 ```
 
+- Use the SHT31, not the SCD30: they react differently, so mixing them would confuse the model.
 - Connect the MQ-2, SHT31 **and flame sensor** first. Without the flame sensor its column is random noise, so do not train on those files.
 - Start with `clean` and `fog` (a humidifier or steam at a distance). No permission needed.
 - `exhaust`: outdoors only, from a distance. `smoulder` and `flame`: approved site only.

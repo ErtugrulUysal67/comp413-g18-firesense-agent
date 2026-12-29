@@ -26,7 +26,7 @@ typedef std::vector<uint8_t> Bytes;
 struct Device {
   int pin[40];
   float temp = 15, hum = 50;
-  bool hasSht = true, radioWorks = true, on = true;
+  bool hasSht = true, hasScd = false, scdStarted = false, radioWorks = true, on = true;
   std::string in, out;
   std::map<std::string, Bytes> nvs;
   std::deque<Bytes> rx;

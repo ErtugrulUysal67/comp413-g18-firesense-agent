@@ -5,7 +5,7 @@
 #pragma once
 #include "detector.h"
 #include "link.h"
-#include "sht31.h"
+#include "scd30.h"
 
 namespace fs {
 
@@ -24,7 +24,8 @@ class Node {
     fan(false);
 #endif
     Wire.begin(PIN_SDA, PIN_SCL);
-    Wire.setTimeOut(20);
+    Wire.setClock(50000);  // the SCD30 needs a slow bus and may pause it for up to 150 ms
+    Wire.setTimeOut(200);
     rangeMode = digitalRead(PIN_BUTTON) == LOW;
     link.begin(DEVICE);
     nextSample = millis();
@@ -61,7 +62,7 @@ class Node {
     Sample s;
     s.smoke = sum / 8;
     s.flame = digitalRead(PIN_FLAME_DO) == LOW;
-    readSht31(s.tempC, s.humidity);
+    climate = readSht31(s.tempC, s.humidity) ? "SHT31" : scd30.read(s.tempC, s.humidity) ? "SCD30" : "none";
     uint16_t flameRaw = analogRead(PIN_FLAME_AO);
     if (streaming) Serial.printf("D,%lu,%u,%u,%.2f,%.1f\n", (unsigned long)now, s.smoke, flameRaw, s.tempC, s.humidity);
 
@@ -198,14 +199,16 @@ class Node {
       else if (line == "stream off") streaming = false;
       else if (line == "forget") { link.forgetPeers(); Serial.println("# Message counters of other boards cleared"); }
       else if (line == "status")
-        Serial.printf("# node=%d state=%d smoke=%u clean=%.0f temp=%.1f hum=%.0f flame=%d siren=%d radio=%d unconfirmed=%d\n", DEVICE, state, latest.smoke,
-                      detector.cleanAir(), latest.tempC, latest.humidity, latest.flame, siren.isOn(), link.radioOk(), link.confirmPending());
+        Serial.printf("# node=%d state=%d smoke=%u clean=%.0f temp=%.1f hum=%.0f flame=%d climate=%s co2=%.0f siren=%d radio=%d unconfirmed=%d\n", DEVICE, state, latest.smoke,
+                      detector.cleanAir(), latest.tempC, latest.humidity, latest.flame, climate, scd30.co2, siren.isOn(), link.radioOk(), link.confirmPending());
       line = "";
     }
   }
 
   Link link;
   Detector detector;
+  Scd30 scd30;
+  const char* climate = "none";
   SirenLatch siren;
   Reading latest;
   State state = ST_WARMUP;
