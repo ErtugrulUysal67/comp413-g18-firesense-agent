@@ -26,7 +26,7 @@
 
 // --- What is connected ---
 #define HAS_FAN (DEVICE == 1)
-#define HAS_BARRIER (DEVICE == 1)
+#define HAS_BARRIER 0             // model road barrier (servo on GPIO 33): not used
 #define FAN_ACTIVE_LOW 1         // most relay modules switch on when the pin is LOW
 #define RGB_COMMON_ANODE 0
 

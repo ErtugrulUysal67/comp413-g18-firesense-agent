@@ -42,18 +42,25 @@ The gateway needs only this table.
 | RGB LED (common cathode) | GPIO 27 red, 16 green, 17 blue, each through 220 Ω; long leg to GND |
 | Buzzer | + to VIN (5 V), − to transistor collector; emitter to GND; GPIO 25 → 1k → base |
 
+Light: **green** = all fine, **blue** = air not good, **blinking red** = fire, **blinking yellow** = warming up (3 minutes) or a sensor fault.
+
 No 20k resistor? Use two 10k in series. The transistor must be NPN; check the pin order in its datasheet.
 
-### Fan and barrier (node 1 only)
+### Fan (node 1 only)
 
 | Part | Connection |
 |---|---|
 | Relay VCC, GND, IN | VIN (5 V), GND, GPIO 4 |
-| Fan | adapter +12 V → relay COM; relay NO → fan +; fan − → adapter − |
-| LM2596 | input from the 12 V adapter. **Set the output to 5.0 V with a multimeter before connecting anything** |
-| Servo + , − , signal | LM2596 5 V, GND, GPIO 33 |
+| Power bank, USB cable with bare ends and a 2-pin plug | 5 V → breadboard 5 V rail; GND → GND rail |
+| ESP32 VIN, GND | 5 V rail, GND rail. Its USB socket stays empty |
+| Boost IN+, IN− | 5 V rail, GND rail |
+| Boost converter (red XL6019 board, 5 V → 12 V) | **Set the output to 12.0 V with a multimeter before connecting the relay or fan** |
+| Fan | boost OUT+ → relay COM; relay NO → fan +; fan − → boost OUT− |
 
-Join the adapter's − to ESP32 GND. Do not power the servo from the ESP32. Never connect 12 V to the ESP32.
+**Before you plug the laptop into this ESP32, pull the 2-pin plug apart to disconnect the power bank.** Never use both at once, and do not run the fan from the laptop.
+The converter's OUT− goes only to the fan. Do not join it to GND or IN−: its current limiter may sit in that wire.
+The fan's power must come from the rails, not from the ESP32's VIN pin while it runs on USB. Never connect 12 V to the ESP32.
+The boost converter takes more current at 5 V than the fan uses at 12 V, about 3 times (fan DA04010S12H: 0.15 A at 12 V, so about 0.45 A at 5 V). Use a power bank output marked 5 V, 2 A or more. With the fan running, OUT should still read about 12 V.
 The 100 µF capacitors are rated 10 V: never put them on the 12 V side.
 
 If the fan runs when it should be off, set `FAN_ACTIVE_LOW` to 0 in `config.h`. If it then never switches off, the relay module does not accept the ESP32's 3.3 V signal: look up the module's datasheet before changing the wiring.
@@ -81,7 +88,7 @@ Wire LoRa on the gateway and node 1, at least 1 m apart.
 
 Wire the sensors. Type `status` in the node's Serial Monitor.
 
-**Pass:** temperature and humidity are realistic, `smoke` is between about 50 and 3500, and `flame=0`. Breathe on the SHT31: humidity rises. After 3 minutes the LED stops blinking blue.
+**Pass:** temperature and humidity are realistic, `smoke` is between about 50 and 3500, and `flame=0`. Breathe on the SHT31: humidity rises. After 3 minutes the LED turns from blinking yellow to green.
 With no flame sensor connected the node still works. With an SCD30 instead of an SHT31, `status` shows `climate=SCD30` and the CO2 value; the change is automatic. With neither it works, but reports `"fault":true`.
 
 **Flame sensor:** it also reacts to sunlight. Turn its small screw until it stays off in normal light.
@@ -99,11 +106,10 @@ Unplug the wire at GPIO 34 and connect GPIO 34 to **3V3** (never 5 V) for 5 seco
 | Switch the gateway off, then trigger test 4 | Siren still sounds. The gateway gets the alarm after it is switched on again |
 | Switch node 2 off | Gateway prints `lost` after 17.5 minutes (35 s when `HEARTBEAT_S` is 10) |
 | `cmd 1 fan 5` | Fan runs 5 s; one reading when it stops, another 20 s later |
-| `cmd 1 close`, `cmd 1 open` | Barrier moves. Free the arm first in case the angle is wrong |
 
 ## Test 6: range
 
-Gateway on the laptop; node 1 on the power bank. Hold the node's button while switching it on: the LED flashes blue with each message.
+Gateway on the laptop; node 1 on the power bank. Hold the node's button while switching it on: the LED flashes white with each message.
 
 ```
 python tools/range_test.py --place "forest path" --distance 100

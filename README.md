@@ -14,7 +14,7 @@ Early forest-fire detection with two ESP32 nodes, LoRa and an investigating agen
 
 ## Status
 
-- [x] Node: sensors, local alarm rules, siren, fan, barrier
+- [x] Node: sensors, local alarm rules, siren, fan
 - [x] Gateway: encrypted LoRa, resending, missing-node warning, output to the PC over USB
 - [ ] Tested on real hardware
 - [ ] Alarm limits set from real measurements
@@ -26,5 +26,5 @@ Early forest-fire detection with two ESP32 nodes, LoRa and an investigating agen
 ## Fixed rules
 
 - The siren is started by the node itself. It never waits for the gateway or the LLM.
-- Silencing the siren and opening the barrier need approval from a person. The gateway passes on any command it is given, so the Telegram bot and agent must enforce this.
+- Silencing the siren needs approval from a person. The gateway passes on any command it is given, so the Telegram bot and agent must enforce this.
 - Fire and smoke tests only with permission.

@@ -21,7 +21,6 @@ struct Net {
   bool gw(const char* s) { return d[0].out.find(s) != std::string::npos; }
   int count(const char* s) { int n = 0; for (size_t p = 0; (p = d[0].out.find(s, p)) != std::string::npos; p++) n++; return n; }
   void clear() { for (auto& x : d) x.out.clear(); }
-  bool servo(int us) { return d[1].pin[33] == us * 16384 / 20000; }
 };
 const int BUZZER = 25, FAN = 4;
 static bool siren(Net& n, int i) { for (int k = 0; k < 20; k++) { n.run(0.1f); if (n.d[i].pin[BUZZER]) return true; } return false; }
@@ -54,7 +53,7 @@ int main() {
     CHECK(n.count("cmd_done") + n.count("cmd_unconfirmed") == 1);
     int ran = 0; for (size_t p = 0; (p = n.d[1].out.find("# Command", p)) != std::string::npos; p++) ran++; CHECK(ran <= 1); }
 
-  { Net n; n.run(200); n.d[0].in = "cmd 1 close\n"; n.run(0.6f); CHECK(n.servo(1000)); n.run(3); CHECK(n.servo(0)); }  // barrier moves, then servo rests
+  { Net n; n.run(200); n.d[0].in = "cmd 1 close\n"; n.run(0.6f); n.run(3); CHECK(n.gw("unsupported") && n.d[1].pin[33] == 1); }  // no barrier fitted: refused, nothing moves
 
   { Net n; n.d[2].on = false; n.boot(0); n.run(1200); CHECK(n.gw("\"ev\":\"lost\",\"node\":2")); }  // node that never came up
 
@@ -79,6 +78,16 @@ int main() {
 
   { Net n; n.d[1].radioWorks = false; n.boot(1); n.d[1].hasSht = false; n.run(200);  // broken radio and SHT31
     n.d[1].pin[34] = 1800; n.run(6); CHECK(siren(n, 1)); }
+
+  { Net n; auto light = [&] {  // colours seen within 1 s: 4 = red, 2 = green, 1 = blue
+      int seen = 0; for (int k = 0; k < 20; k++) { n.run(0.05f); auto& p = n.d[1].pin; seen |= 1 << (p[27] * 4 + p[16] * 2 + p[17]); } return seen; };
+    n.run(5); CHECK(light() == (1 | 1 << 6));                      // warming up: blinking yellow
+    n.run(195); CHECK(light() == 1 << 2);                          // all fine: steady green
+    n.d[1].pin[34] = 850; n.run(8); CHECK(light() == 1 << 1);      // some smoke or gas: steady blue
+    n.d[1].pin[34] = 1800; n.run(8); CHECK(light() == (1 | 1 << 4)); }  // fire: blinking red
+  { Net n; n.d[1].hasSht = false; n.run(200); int seen = 0;        // no climate sensor: never green
+    for (int k = 0; k < 20; k++) { n.run(0.05f); auto& p = n.d[1].pin; seen |= 1 << (p[27] * 4 + p[16] * 2 + p[17]); }
+    CHECK(seen == (1 | 1 << 6)); }
 
   CHECK(WireClass::crc(0xBE, 0xEF) == 0x92);  // example from the Sensirion datasheet
   { Net n; n.d[1].hasSht = false; n.d[1].hasScd = true; n.d[1].temp = 23; n.d[1].hum = 47; n.run(200);  // SCD30 instead of SHT31

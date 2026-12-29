@@ -184,11 +184,11 @@ class Node {
   void outputs(uint32_t now) {
     bool blink = now / 400 % 2;
     digitalWrite(PIN_BUZZER, (siren.isOn() && blink) || (int32_t)(beepUntil - now) > 0);
-    if (siren.isOn() || state == ST_ALARM) led(blink, 0, 0);      // red
-    else if (rangeMode) led(0, 0, now - lastRange < 200);         // blue flash for every message
-    else if (state == ST_UNCLEAR) led(1, 1, 0);                   // yellow
-    else if (state == ST_WARMUP) led(0, 0, blink);                // blinking blue
-    else led(0, now / 100 % 20 == 0, watching);                   // short green flash; blue while watching
+    if (siren.isOn() || state == ST_ALARM) led(blink, 0, 0);  // blinking red: fire
+    else if (rangeMode) { bool on = now - lastRange < 200; led(on, on, on); }  // white flash for every message
+    else if (state == ST_UNCLEAR) led(0, 0, 1);               // blue: the air is not good
+    else if (state == ST_WARMUP || detector.hasFault()) led(blink, blink, 0);  // blinking yellow: warming up or sensor fault
+    else led(0, 1, 0);                                        // green: everything is fine
   }
 
   void readSerial() {
