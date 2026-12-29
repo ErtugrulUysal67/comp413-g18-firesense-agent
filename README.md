@@ -7,6 +7,7 @@ Early forest-fire detection with two ESP32 nodes, LoRa and an investigating agen
 | Folder | Contents |
 |---|---|
 | `firmware/firesense` | One Arduino program for the gateway and both nodes. Settings are in `config.h` |
+| `enclosures` | 3D-printed boxes: STL to print, STEP for SolidWorks. `print_3` in a name means print it 3 times. Sizes are standard ones, not measured: try one set first, and water-test each box while empty |
 | `tools` | Range test and data recording on the PC (needs `python -m pip install pyserial`) |
 | `tests` | Tests that run without hardware. See `tests/README.txt` |
 | `data` | Your recordings and range results (created when needed) |
